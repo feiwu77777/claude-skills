@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing pipeline — system diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #FAFAF7;
+    --ink:     #1A1A1A;
+    --muted:   #6B6B6B;
+    --rule:    #D5D5D0;
+    --fill:    #FFFFFF;
+    --accent:  #B5552B;
+    --tier-bg: #F2F2EE;
+    --datastore:   #FFFAEF;
+    --sans:    'Manrope', system-ui, -apple-system, sans-serif;
+    --mono:    'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 48px 24px 96px; }
+
+  /* ----- masthead ----- */
+  header.page { border-bottom: 1px solid var(--ink); padding-bottom: 20px; margin-bottom: 32px; }
+  header.page h1 { margin: 0 0 4px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+  header.page p { margin: 0; color: var(--muted); font-size: 14px; }
+  header.page .meta { margin-top: 12px; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+
+  /* ----- timing summary ----- */
+  .timing { border: 1px solid var(--ink); background: var(--fill); padding: 16px 20px; margin-bottom: 40px; }
+  .timing h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .timing-grid { display: grid; grid-template-columns: 160px 200px 1fr; gap: 0; }
+  .timing-grid > div { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 13px; }
+  .timing-grid .when { font-family: var(--mono); font-weight: 600; color: var(--accent); }
+  .timing-grid .what { font-weight: 600; }
+  .timing-grid .does { color: var(--muted); }
+  .timing-grid code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 1px 4px; }
+
+  /* ----- legend ----- */
+  .legend { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-bottom: 24px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .legend .row { display: flex; align-items: center; gap: 8px; }
+  .legend .swatch { width: 22px; height: 14px; border: 1px solid var(--ink); background: var(--fill); flex-shrink: 0; }
+  .legend .swatch.dashed { border-style: dashed; background: var(--bg); }
+  .legend .swatch.datastore { background: var(--datastore); }
+  .legend .arrow { display: inline-flex; align-items: center; width: 26px; height: 14px; }
+  .legend .arrow svg { width: 100%; height: 100%; }
+
+  /* ----- phase wrapper ----- */
+  .phase { border: 1px solid var(--ink); background: var(--fill); margin-bottom: 40px; }
+  .phase-head { padding: 14px 20px; border-bottom: 1px solid var(--ink); background: var(--tier-bg); display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+  .phase-head .label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .phase-head .title { font-size: 17px; font-weight: 700; letter-spacing: -0.005em; }
+  .phase-head .timing-tag { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; background: var(--bg); border: 1px solid var(--accent); padding: 3px 8px; letter-spacing: 0.04em; }
+
+  .phase-body { padding: 24px; overflow-x: auto; }
+
+  /* ----- canvas (fixed-width box; scroll on mobile) ----- */
+  .canvas { position: relative; width: 1000px; margin: 0 auto; }
+  .canvas svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .canvas .nodes { position: relative; z-index: 2; width: 100%; height: 100%; }
+
+  /* node card */
+  .node {
+    position: absolute;
+    background: var(--fill);
+    border: 1px solid var(--ink);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    overflow: hidden;
+  }
+  .node .kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .node .name { font-weight: 600; font-size: 13.5px; margin-bottom: 4px; }
+  .node .name code { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .node ul { margin: 4px 0 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 11px; color: var(--ink); line-height: 1.55; }
+  .node ul li { padding-left: 9px; position: relative; }
+  .node ul li::before { content: '·'; position: absolute; left: 0; color: var(--accent); }
+  .node .blurb { color: var(--muted); font-size: 11.5px; line-height: 1.4; margin: 4px 0 0; }
+  .node ol.steps { margin: 6px 0 0; padding-left: 18px; font-family: var(--mono); font-size: 11px; line-height: 1.7; color: var(--ink); }
+  .node.external { background: var(--bg); border-style: dashed; }
+  .node.datastore { background: var(--datastore); }
+  .node.center { border-width: 2px; }
+  .node .badge { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border: 1px solid var(--accent); color: var(--accent); letter-spacing: 0.04em; margin-left: 6px; vertical-align: middle; }
+
+  /* edge label */
+  .elabel { position: absolute; z-index: 3; background: var(--fill); padding: 1px 5px; font-family: var(--mono); font-size: 10px; color: var(--ink); transform: translate(-50%, -50%); white-space: nowrap; }
+  .elabel.acc { color: var(--accent); }
+
+  footer.page { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--ink); font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page">
+    <h1>Marketing pipeline — system diagram</h1>
+    <p>How a dress in MongoDB becomes a published Instagram post.</p>
+    <div class="meta">brand_building · virtual_try_on · inventaire_backend · inventaire_frontend</div>
+  </header>
+
+  <!-- ============ TIMING SUMMARY ============ -->
+  <section class="timing">
+    <h2>When things run</h2>
+    <div class="timing-grid">
+      <div class="when">07:00 daily</div>
+      <div class="what">SCHEDULER cron</div>
+      <div class="does">Creates new <code>marketingposts</code> with <code>status: draft</code>. Calls VTO twice (brief + image). Pushes a notification.</div>
+
+      <div class="when">on demand</div>
+      <div class="what">Merchant review</div>
+      <div class="does">Frontend reads drafts via BFF. Approving a draft transitions it to <code>status: scheduled</code>.</div>
+
+      <div class="when">*/5 minutes</div>
+      <div class="what">PUBLISHER cron</div>
+      <div class="does">Claims posts where <code>status: scheduled AND scheduled_at &le; now</code>, calls Meta Graph API, writes back <code>posted</code> or <code>failed</code>.</div>
+    </div>
+  </section>
+
+  <!-- ============ LEGEND ============ -->
+  <div class="legend">
+    <div class="row"><span class="swatch"></span>component owned by us</div>
+    <div class="row"><span class="swatch datastore"></span>MongoDB collection</div>
+    <div class="row"><span class="swatch dashed"></span>external service</div>
+    <div class="row">
+      <span class="arrow"><svg viewBox="0 0 26 14"><line x1="0" y1="7" x2="22" y2="7" stroke="#1A1A1A" stroke-width="1.2"/><path d="M22,3 L26,7 L22,11 Z" fill="#1A1A1A"/></svg></span>
+      data / call flow
+    </div>
+    <div class="row">
+      <span class="arrow"><svg viewBox="0 0 26 14"><line x1="0" y1="7" x2="22" y2="7" stroke="#B5552B" stroke-width="1.2"/><path d="M22,3 L26,7 L22,11 Z" fill="#B5552B"/></svg></span>
+      Mongo write
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PHASE 1 — Draft creation  (canvas 1000 × 1010)
+
+       Row A (y 20-130):   external services (3 boxes, top)
+       Row B (y 200-360):  VTO routes        (2 boxes)
+       Row C (y 430-740):  inputs | SCHEDULER | catalog
+       Row D (y 800-960):  marketingposts | expo push
+
+       Every box is bounded by a tier — they CANNOT overlap because
+       the y-ranges of adjacent tiers don't intersect.
+       ============================================================ -->
+  <section class="phase">
+    <div class="phase-head">
+      <span class="label">Phase 1</span>
+      <span class="title">Draft creation</span>
+      <span class="timing-tag">cron · 0 7 * * * · Europe/Paris</span>
+    </div>
+    <div class="phase-body">
+      <div class="canvas" style="height:1000px;">
+
+        <svg class="arrows" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+          <defs>
+            <marker id="p1-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#1A1A1A"/>
+            </marker>
+            <marker id="p1-ah-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#B5552B"/>
+            </marker>
+          </defs>
+
+          <g fill="none" stroke="#1A1A1A" stroke-width="1.2" stroke-linecap="square">
+            <!-- A1. /draft-mp -> Gemini Text  (bracket up) -->
+            <path d="M 270,200 L 270,170 L 220,170 L 220,130" marker-end="url(#p1-ah)"/>
+            <!-- A2. /gen-mi  -> Gemini Image -->
+            <path d="M 580,200 L 580,170 L 500,170 L 500,130" marker-end="url(#p1-ah)"/>
+            <!-- A3. /gen-mi  -> Supabase (uploads result) -->
+            <path d="M 680,200 L 680,170 L 780,170 L 780,130" marker-end="url(#p1-ah)"/>
+
+            <!-- B1. library.json -> SCHEDULER -->
+            <path d="M 190,475 L 230,475" marker-end="url(#p1-ah)"/>
+            <!-- B2. cast.json    -> SCHEDULER -->
+            <path d="M 190,585 L 230,585" marker-end="url(#p1-ah)"/>
+            <!-- B3. catalog db   -> SCHEDULER -->
+            <path d="M 730,520 L 690,520" marker-end="url(#p1-ah)"/>
+
+            <!-- C1. SCHEDULER -> /draft-mp  (left-up bracket) -->
+            <path d="M 300,430 L 300,395 L 240,395 L 240,360" marker-end="url(#p1-ah)"/>
+            <!-- C2. /draft-mp -> SCHEDULER  (return, sits to the right of C1) -->
+            <path d="M 360,360 L 360,395 L 380,395 L 380,430" marker-end="url(#p1-ah)"/>
+            <!-- C3. SCHEDULER -> /gen-mi -->
+            <path d="M 580,430 L 580,395 L 580,395 L 580,360" marker-end="url(#p1-ah)"/>
+            <!-- C4. /gen-mi -> SCHEDULER  (return, offset right) -->
+            <path d="M 680,360 L 680,395 L 660,395 L 660,430" marker-end="url(#p1-ah)"/>
+
+            <!-- D. SCHEDULER -> Expo Push (right then down) -->
+            <path d="M 690,690 L 810,690 L 810,800" marker-end="url(#p1-ah)"/>
+          </g>
+
+          <!-- Mongo write (terracotta) -->
+          <g fill="none" stroke="#B5552B" stroke-width="1.4" stroke-linecap="square">
+            <!-- E. SCHEDULER -> marketingposts (down + slight bend) -->
+            <path d="M 460,740 L 460,770 L 330,770 L 330,800" marker-end="url(#p1-ah-acc)"/>
+          </g>
+        </svg>
+
+        <div class="nodes">
+
+          <!-- ===== ROW A · external services (y 20-130) ===== -->
+          <div class="node external" style="left:120px; top:20px; width:200px; height:110px;">
+            <div class="kicker">External · Google</div>
+            <div class="name">Gemini 2.5 Flash</div>
+            <p class="blurb">Text model. Returns JSON (scene_brief + captions + hashtags).</p>
+          </div>
+          <div class="node external" style="left:400px; top:20px; width:200px; height:110px;">
+            <div class="kicker">External · Google</div>
+            <div class="name">Gemini 3 Pro Image</div>
+            <p class="blurb">Image model. Returns base64 PNG.</p>
+          </div>
+          <div class="node external" style="left:680px; top:20px; width:200px; height:110px;">
+            <div class="kicker">External · Storage</div>
+            <div class="name">Supabase</div>
+            <p class="blurb">Bucket <code>marketing-images/</code>. Public URLs for IG.</p>
+          </div>
+
+          <!-- ===== ROW B · VTO routes (y 200-360) ===== -->
+          <div class="node" style="left:140px; top:200px; width:260px; height:160px;">
+            <div class="kicker">virtual_try_on · POST</div>
+            <div class="name"><code>/draft-marketing-post</code></div>
+            <p class="blurb">in: product, pillar, sub-angle, persona</p>
+            <p class="blurb"><b>out:</b> scene_brief + captions + hashtags</p>
+          </div>
+          <div class="node" style="left:480px; top:200px; width:260px; height:160px;">
+            <div class="kicker">virtual_try_on · POST</div>
+            <div class="name"><code>/generate-marketing-image</code></div>
+            <p class="blurb">in: cloth url, scene_brief, persona</p>
+            <p class="blurb"><b>out:</b> imageUrl (Supabase) + generationId</p>
+          </div>
+
+          <!-- ===== ROW C · inputs | SCHEDULER | catalog (y 430-740) ===== -->
+          <div class="node" style="left:20px; top:430px; width:170px; height:90px;">
+            <div class="kicker">brand_building · config</div>
+            <div class="name"><code>library.json</code></div>
+            <p class="blurb">28 sub-angles · 6 pillars (1 event-gated).</p>
+          </div>
+          <div class="node" style="left:20px; top:540px; width:170px; height:90px;">
+            <div class="kicker">brand_building · config</div>
+            <div class="name"><code>cast.json</code></div>
+            <p class="blurb">4 personas (locked features).</p>
+          </div>
+
+          <div class="node center" style="left:230px; top:430px; width:460px; height:310px;">
+            <div class="kicker">brand_building · cron 07:00 daily</div>
+            <div class="name">SCHEDULER<span class="badge">runner.py</span></div>
+            <ol class="steps">
+              <li>Check active_windows: <b>event mode</b> if any in-window today</li>
+              <li>Else <b>rotation</b> (confort → fleurs → vie_reelle → ...)</li>
+              <li>Pick sub-angle (recency-aware within the eligible pool)</li>
+              <li>Score eligible clothes; pick the highest</li>
+              <li>Pick persona (sub-angle affinity)</li>
+              <li>Call <code>/draft-marketing-post</code> (voice: wearer|daughter)</li>
+              <li>Call <code>/generate-marketing-image</code></li>
+              <li>Insert <code>marketingposts</code> doc</li>
+              <li>Push notification to merchant</li>
+            </ol>
+          </div>
+
+          <div class="node datastore" style="left:730px; top:430px; width:210px; height:180px;">
+            <div class="kicker">MongoDB</div>
+            <div class="name">catalog collections</div>
+            <ul>
+              <li>items · variants</li>
+              <li>shopifyproducts</li>
+              <li>imageuploads</li>
+            </ul>
+          </div>
+
+          <!-- ===== ROW D · output (y 800-980) ===== -->
+          <div class="node datastore" style="left:20px; top:800px; width:620px; height:180px;">
+            <div class="kicker">MongoDB</div>
+            <div class="name"><code>marketingposts</code> &nbsp;·&nbsp; status: <span style="color:var(--accent)">draft</span></div>
+            <ul>
+              <li>pillar · sub_angle · persona_id · scene_brief</li>
+              <li>captions{fr, ar} · hashtags</li>
+              <li>media[0].source = vto_generated &nbsp;|&nbsp; image_upload (fallback)</li>
+              <li>media[0].source_cloth_id</li>
+              <li>ai_metadata: image_fallback · event_label (e.g. "Eid al-Fitr 2026")</li>
+              <li>origin: auto_scheduler · scheduled_at: null (until approved)</li>
+            </ul>
+          </div>
+
+          <div class="node external" style="left:680px; top:800px; width:260px; height:160px;">
+            <div class="kicker">External · Expo</div>
+            <div class="name">Push notification</div>
+            <p class="blurb" style="margin-top:6px;">"New marketing draft ready — tap to review."</p>
+            <p class="blurb">Sent to <code>users.expo_push_token</code>.</p>
+          </div>
+
+        </div>
+
+        <!-- edge labels -->
+        <div class="elabel" style="left:24%; top:18%;">call</div>
+        <div class="elabel" style="left:52%; top:18%;">call</div>
+        <div class="elabel" style="left:73%; top:18%;">upload + URL</div>
+        <div class="elabel" style="left:21%; top:48.5%;">load</div>
+        <div class="elabel" style="left:21%; top:59.5%;">load</div>
+        <div class="elabel" style="left:72%; top:53%;">query</div>
+        <div class="elabel" style="left:30%; top:40.5%;">call</div>
+        <div class="elabel" style="left:38%; top:40.5%;">brief+captions</div>
+        <div class="elabel" style="left:58%; top:40.5%;">call</div>
+        <div class="elabel" style="left:66%; top:40.5%;">image URL</div>
+        <div class="elabel acc" style="left:33%; top:78%;">insert (status: draft)</div>
+        <div class="elabel" style="left:81%; top:69.5%;">notify</div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PHASE 2 — Merchant review  (canvas 1000 × 280)
+
+       Single row with 3 boxes:  [marketingposts] [BFF] [Frontend]
+       ============================================================ -->
+  <section class="phase">
+    <div class="phase-head">
+      <span class="label">Phase 2</span>
+      <span class="title">Merchant review &amp; approve</span>
+      <span class="timing-tag">on demand · no cron</span>
+    </div>
+    <div class="phase-body">
+      <div class="canvas" style="height:280px;">
+
+        <svg class="arrows" viewBox="0 0 1000 280" preserveAspectRatio="none">
+          <defs>
+            <marker id="p2-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#1A1A1A"/>
+            </marker>
+            <marker id="p2-ah-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#B5552B"/>
+            </marker>
+          </defs>
+
+          <g fill="none" stroke="#1A1A1A" stroke-width="1.2" stroke-linecap="square">
+            <!-- Frontend -> BFF  (top, GET drafts) -->
+            <path d="M 660,80 L 540,80" marker-end="url(#p2-ah)"/>
+            <!-- BFF -> mongo  (read drafts) -->
+            <path d="M 280,80 L 210,80" marker-end="url(#p2-ah)"/>
+            <!-- Frontend -> BFF (bottom, POST approve) -->
+            <path d="M 660,200 L 540,200" marker-end="url(#p2-ah)"/>
+          </g>
+          <g fill="none" stroke="#B5552B" stroke-width="1.4" stroke-linecap="square">
+            <!-- BFF -> mongo (write status: scheduled) -->
+            <path d="M 280,200 L 210,200" marker-end="url(#p2-ah-acc)"/>
+          </g>
+        </svg>
+
+        <div class="nodes">
+          <div class="node datastore" style="left:20px; top:40px; width:190px; height:200px;">
+            <div class="kicker">MongoDB</div>
+            <div class="name"><code>marketingposts</code></div>
+            <p class="blurb" style="margin-top:6px;">status moves:<br>draft → scheduled</p>
+            <p class="blurb">scheduled_at = next Mon/Wed/Fri 18:00 Europe/Paris</p>
+          </div>
+
+          <div class="node" style="left:280px; top:40px; width:260px; height:200px;">
+            <div class="kicker">inventaire_backend · express</div>
+            <div class="name">BFF <code>/api/marketing/*</code></div>
+            <ul>
+              <li>GET /posts?status=draft</li>
+              <li>POST /posts/:id/approve</li>
+              <li>PATCH /posts/:id</li>
+              <li>owns the state machine</li>
+            </ul>
+          </div>
+
+          <div class="node" style="left:660px; top:40px; width:300px; height:200px;">
+            <div class="kicker">inventaire_frontend · expo + RN</div>
+            <div class="name">Merchant app</div>
+            <ul>
+              <li>DraftsInbox — list of drafts</li>
+              <li>PostCard — sub_angle · persona · on-model badge</li>
+              <li>PostDetail — full scene_brief panel</li>
+              <li>image_fallback badge when present</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="elabel" style="left:60%; top:24%;">GET drafts</div>
+        <div class="elabel" style="left:24.5%; top:24%;">read</div>
+        <div class="elabel" style="left:60%; top:67%;">approve tap</div>
+        <div class="elabel acc" style="left:24.5%; top:67%;">status: scheduled</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PHASE 3 — Publish  (canvas 1000 × 320)
+
+       Single row:  [marketingposts] [PUBLISHER] [Meta Graph] [Instagram]
+       Meta Graph + Instagram stack on the right.
+       ============================================================ -->
+  <section class="phase">
+    <div class="phase-head">
+      <span class="label">Phase 3</span>
+      <span class="title">Publish to Instagram</span>
+      <span class="timing-tag">cron · */5 * * * *</span>
+    </div>
+    <div class="phase-body">
+      <div class="canvas" style="height:320px;">
+
+        <svg class="arrows" viewBox="0 0 1000 320" preserveAspectRatio="none">
+          <defs>
+            <marker id="p3-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#1A1A1A"/>
+            </marker>
+            <marker id="p3-ah-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#B5552B"/>
+            </marker>
+          </defs>
+
+          <g fill="none" stroke="#1A1A1A" stroke-width="1.2" stroke-linecap="square">
+            <!-- mongo -> publisher (read due) -->
+            <path d="M 210,120 L 270,120" marker-end="url(#p3-ah)"/>
+            <!-- publisher -> Meta Graph -->
+            <path d="M 720,100 L 780,100" marker-end="url(#p3-ah)"/>
+            <!-- Meta Graph -> Instagram (down) -->
+            <path d="M 870,160 L 870,200" marker-end="url(#p3-ah)"/>
+          </g>
+
+          <g fill="none" stroke="#B5552B" stroke-width="1.4" stroke-linecap="square">
+            <!-- publisher -> mongo (write posted | failed) -->
+            <path d="M 270,180 L 210,180" marker-end="url(#p3-ah-acc)"/>
+          </g>
+        </svg>
+
+        <div class="nodes">
+          <div class="node datastore" style="left:20px; top:60px; width:190px; height:200px;">
+            <div class="kicker">MongoDB</div>
+            <div class="name"><code>marketingposts</code></div>
+            <p class="blurb" style="margin-top:6px;">status: scheduled<br>AND scheduled_at &le; now</p>
+          </div>
+
+          <div class="node center" style="left:270px; top:60px; width:450px; height:200px;">
+            <div class="kicker">brand_building · cron */5 minutes</div>
+            <div class="name">PUBLISHER<span class="badge">runner.py</span></div>
+            <ol class="steps">
+              <li>Find <code>scheduled</code> &amp; <code>scheduled_at ≤ now</code></li>
+              <li>Atomic claim → <code>status: posting</code></li>
+              <li>Call Meta Graph 2-step (create container → poll → publish)</li>
+              <li>On success → <code>status: posted</code> + external_url</li>
+              <li>On failure → retry up to 5× → <code>status: failed</code></li>
+            </ol>
+            <p class="blurb" style="margin-top:6px;">Does NOT call VTO. Uses what's already on the doc.</p>
+          </div>
+
+          <div class="node external" style="left:780px; top:60px; width:180px; height:100px;">
+            <div class="kicker">External · Meta</div>
+            <div class="name">Meta Graph API</div>
+            <p class="blurb">create container · poll FINISHED · publish</p>
+          </div>
+
+          <div class="node external" style="left:780px; top:200px; width:180px; height:60px;">
+            <div class="kicker">External · Meta</div>
+            <div class="name">Instagram</div>
+          </div>
+        </div>
+
+        <div class="elabel" style="left:24%; top:37.5%;">claim due</div>
+        <div class="elabel" style="left:75%; top:31%;">publish</div>
+        <div class="elabel acc" style="left:24%; top:56%;">status: posted | failed</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="page">
+    <span>brand_building/docs/system-diagram.html</span>
+    <span>two crons · one mongo · four repos</span>
+  </footer>
+
+</div>
+</body>
+</html>
